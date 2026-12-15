@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>重新扫码登录 · 闲鱼管家</title>
+<style>
+  :root{
+    --ink:#17201b; --muted:#6b7169; --line:#e2e4dd; --surface:#fff;
+    --brand:#0f6b3f; --brand-deep:#0a5130; --brand-soft:#e6f1e9;
+    --rust:#9c2b1a; --rust-soft:#f8eae7; --bg:#f4f3ee;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    display:flex; justify-content:center;
+    padding:20px 16px 32px;
+  }
+  .wrap{width:100%; max-width:420px}
+  .brand{display:flex; align-items:center; gap:9px; margin:6px 0 18px; color:var(--brand-deep); font-weight:600; font-size:14px}
+  .brand i{width:26px;height:26px;border-radius:8px;background:var(--brand);display:grid;place-items:center;color:#fff;font-style:normal;font-size:13px}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px; box-shadow:0 8px 24px rgba(20,28,22,.06)}
+  h1{font-size:18px; margin:0 0 6px}
+  .sub{color:var(--muted); font-size:13px; margin:0 0 16px; line-height:1.6}
+  .account{display:flex; align-items:center; justify-content:space-between; background:var(--brand-soft); border-radius:10px; padding:10px 12px; font-size:13px; margin-bottom:16px}
+  .account strong{font-size:14px}
+  .qr{display:grid; place-items:center; padding:14px; border:1px dashed var(--line); border-radius:14px; min-height:240px; position:relative}
+  .qr img{width:220px; height:220px; display:block; image-rendering:pixelated}
+  .qr .ph{color:var(--muted); font-size:13px; text-align:center; line-height:1.7}
+  .meta{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; font-size:12.5px; color:var(--muted)}
+  .dot{display:inline-block; width:7px; height:7px; border-radius:50%; background:#c9a227; margin-right:6px; vertical-align:1px}
+  .dot.ok{background:var(--brand)} .dot.bad{background:var(--rust)}
+  .status{margin-top:10px; font-size:13px; line-height:1.6; padding:10px 12px; border-radius:10px; background:#f6f6f1; color:var(--muted)}
+  .status.ok{background:var(--brand-soft); color:var(--brand-deep)}
+  .status.bad{background:var(--rust-soft); color:var(--rust)}
+  .actions{display:flex; gap:10px; margin-top:14px}
+  button{flex:1; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:10px; padding:11px 12px; font-size:14px; font-weight:500; cursor:pointer}
+  button.primary{background:var(--brand); border-color:var(--brand); color:#fff}
+  button:disabled{opacity:.5; cursor:not-allowed}
+  .steps{margin:18px 0 0; padding:0; list-style:none; counter-reset:s}
+  .steps li{counter-increment:s; position:relative; padding:0 0 12px 30px; font-size:13px; color:var(--muted); line-height:1.6}
+  .steps li::before{content:counter(s); position:absolute; left:0; top:0; width:20px; height:20px; border-radius:50%; background:var(--brand-soft); color:var(--brand-deep); font-size:12px; font-weight:600; display:grid; place-items:center}
+  .steps b{color:var(--ink)}
+  .foot{margin-top:16px; text-align:center; font-size:12px; color:var(--muted)}
+  .foot a{color:var(--brand); text-decoration:none}
+</style>
+</head>
+<body>
+<script src="config.js?v=20261215a"></script>
+<div class="wrap">
+  <div class="brand"><i>闲</i>闲鱼管家 · 重新登录</div>
+  <div class="card">
+    <h1>扫码恢复登录</h1>
+    <p class="sub">账号登录态已过期，扫码确认后会自动恢复同步与自动回复。</p>
+    <div class="account"><span>账号</span><strong id="accountName">—</strong></div>
+
+    <div class="qr" id="qrBox"><div class="ph">正在生成二维码…</div></div>
+
+    <div class="meta">
+      <span><span class="dot" id="dot"></span><span id="stateText">等待扫码</span></span>
+      <span id="countdown"></span>
+    </div>
+    <div class="status" id="status" hidden></div>
+
+    <div class="actions">
+      <button type="button" id="copyBtn" disabled>复制链接发到电脑</button>
+      <button type="button" class="primary" id="refreshBtn" disabled>刷新二维码</button>
+    </div>
+
+    <ol class="steps">
+      <li>在<b>电脑或另一台设备</b>上打开本页（点「复制链接发到电脑」，用微信文件传输发过去）</li>
+      <li>手机打开<b>闲鱼 App</b>，点右上角 <b>扫一扫</b></li>
+      <li>对着电脑屏幕上的二维码扫描，手机上确认登录</li>
+      <li>本页会自动提示成功，同步与自动回复随即恢复</li>
+    </ol>
+    <p class="foot">闲鱼扫一扫只支持摄像头，不支持相册识别，因此需要一块另外的屏幕。本链接 10 分钟内有效，仅能用于当前账号。<a href="./">返回管理台</a></p>
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const token = params.get('t') || '';
+const $ = id => document.getElementById(id);
+let sessionId = '';
+let qrSrc = '';
+let expiresAt = 0;
+let pollTimer = null;
+let tickTimer = null;
+
+function setState(text, kind) {
+  $('stateText').textContent = text;
+  $('dot').className = 'dot' + (kind ? ' ' + kind : '');
+}
+
+function showStatus(text, kind) {
+  const el = $('status');
+  el.textContent = text;
+  el.className = 'status' + (kind ? ' ' + kind : '');
+  el.hidden = !text;
+}
+
+function stopTimers() {
+  clearTimeout(pollTimer);
+  clearInterval(tickTimer);
+}
+
+function startCountdown() {
+  clearInterval(tickTimer);
+  tickTimer = setInterval(() => {
+    const left = Math.max(0, Math.round((expiresAt - Date.now()) / 1000));
+    $('countdown').textContent = left ? left + ' 秒后失效' : '二维码已失效';
+    if (!left) {
+      clearInterval(tickTimer);
+      setState('二维码已过期', 'bad');
+      showStatus('二维码已过期，点「刷新二维码」重新生成。', 'bad');
+      $('refreshBtn').disabled = false;
+    }
+  }, 1000);
+}
+
+const API_BASE = (window.__XIANYU_CONFIG__ || {}).apiBase || '';
+
+async function api(path, options) {
+  const res = await fetch(API_BASE + path, options);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(body.error || body.detail || '请求失败');
+  }
+  return body;
+}
+
+async function loadQr() {
+  stopTimers();
+  $('refreshBtn').disabled = true;
+  $('copyBtn').disabled = true;
+  setState('正在生成…');
+  showStatus('');
+  $('qrBox').innerHTML = '<div class="ph">正在生成二维码…</div>';
+  try {
+    const data = await api('/api/relogin/qr', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token })
+    });
+    $('accountName').textContent = data.account || '—';
+    if (data.mode === 'mock') {
+      showStatus('当前是演示模式，二维码不可真实扫码。', 'bad');
+    }
+    sessionId = data.session_id;
+    qrSrc = data.qr_image || '';
+    if (!qrSrc) throw new Error('二维码内容为空');
+    $('qrBox').innerHTML = '<img alt="登录二维码" src="' + qrSrc + '">';
+    expiresAt = Date.now() + Math.max(30, Number(data.expires_in) || 120) * 1000;
+    $('copyBtn').disabled = false;
+    $('refreshBtn').disabled = false;
+    setState('等待扫码');
+    startCountdown();
+    poll();
+  } catch (err) {
+    $('qrBox').innerHTML = '<div class="ph">二维码生成失败</div>';
+    setState('生成失败', 'bad');
+    showStatus(err.message || '网络异常，请刷新重试', 'bad');
+    $('refreshBtn').disabled = false;
+  }
+}
+
+async function poll() {
+  if (!sessionId) return;
+  try {
+    const data = await api('/api/relogin/status?token=' + encodeURIComponent(token) + '&session_id=' + encodeURIComponent(sessionId));
+    if (data.status === 'confirmed') {
+      stopTimers();
+      setState('登录成功', 'ok');
+      showStatus('登录态已更新，可以关闭本页，同步与自动回复会自动恢复。', 'ok');
+      $('refreshBtn').disabled = true;
+      $('copyBtn').disabled = true;
+      return;
+    }
+    if (data.status === 'expired' || data.status === 'canceled' || data.status === 'error') {
+      stopTimers();
+      setState(data.status === 'canceled' ? '已取消' : '二维码已失效', 'bad');
+      showStatus('请点「刷新二维码」重新生成。', 'bad');
+      $('refreshBtn').disabled = false;
+      return;
+    }
+  } catch (err) {
+    showStatus(err.message || '查询状态失败，正在重试…', 'bad');
+  }
+  pollTimer = setTimeout(poll, 2000);
+}
+
+$('copyBtn').addEventListener('click', async () => {
+  const url = location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+    showStatus('链接已复制。用微信文件传输发到电脑上打开，再用手机闲鱼扫屏幕上的二维码。', 'ok');
+  } catch (err) {
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) { /* 忽略 */ }
+    ta.remove();
+    showStatus('链接已复制（若未成功请手动复制地址栏）。发到电脑上打开后，用手机闲鱼扫码。', 'ok');
+  }
+});
+
+$('refreshBtn').addEventListener('click', loadQr);
+
+if (!token) {
+  setState('链接无效', 'bad');
+  showStatus('缺少登录链接参数，请回到管理台重新扫码。', 'bad');
+  $('qrBox').innerHTML = '<div class="ph">链接无效</div>';
+} else {
+  loadQr();
+}
+</script>
+</body>
+</html>

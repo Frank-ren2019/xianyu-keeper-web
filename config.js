@@ -16,8 +16,8 @@ window.__XIANYU_CONFIG__ = {
 
   // 在线体验地址：只是登录页上的一个跳转链接，让访客用浏览器直接访问「官方托管版」体验。
   // 它是给用户点开网页的，不是 API 地址，这份前端不会向它发任何请求。
-  // 留空则不显示该入口。例如：demoUrl: 'https://demo.your-domain.com'
-  demoUrl: '',
+  // 留空则不显示该入口。
+  demoUrl: 'https://fish.it100.ren',
 
   // 购买 / 续费 的店铺地址。开源部署请改成你自己的店铺，或留空隐藏购买入口。
   shopUrl: 'https://shop.it100.ren',
